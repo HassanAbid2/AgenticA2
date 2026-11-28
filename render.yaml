@@ -41,6 +41,8 @@ services:
         value: inline
       - key: GIGBID_EMBED_THREADS
         value: "1"
+      - key: GIGBID_EMBED_BATCH        # peak RSS 593 MB -> 403 MB over 4 analyses; free plan is killed above 512 MB
+        value: "4"
       - key: REVIEWER_EMAIL
         value: reviewer@gigbid.dev
       - key: REVIEWER_PASSWORD

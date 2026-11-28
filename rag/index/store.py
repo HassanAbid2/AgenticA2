@@ -43,7 +43,8 @@ def embedder(model: str = EMBED_MODEL):
 def embed(texts: list[str], model: str = EMBED_MODEL) -> np.ndarray:
     if not texts:
         return np.zeros((0, 384), dtype=np.float32)
-    v = np.array(list(embedder(model).embed(texts, batch_size=64)), dtype=np.float32)
+    # ponytail: ONNX Runtime keeps an arena sized to the largest batch; small batches keep the 512 MB free tier alive
+    v = np.array(list(embedder(model).embed(texts, batch_size=int(os.getenv("GIGBID_EMBED_BATCH", "64")))), dtype=np.float32)
     return v / np.linalg.norm(v, axis=1, keepdims=True).clip(1e-9)
 
 

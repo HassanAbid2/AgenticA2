@@ -17,11 +17,17 @@ export function DegradedBanner() {
   const [h, setH] = useState<HealthOut | null>(null);
   useEffect(() => {
     let alive = true;
+    const down = (detail: string) =>
+      setH({ api: "down", marketplace_ok: false, mode: "?", detail, model_profile: "?", llm: false });
     const tick = async () => {
-      const r = await api.GET("/api/health");
-      if (alive && r.response.ok) setH(r.data as HealthOut);
-      if (alive && !r.response.ok && r.response.status >= 500)
-        setH({ api: "down", marketplace_ok: false, mode: "?", detail: "API unreachable", model_profile: "?", llm: false });
+      try {
+        const r = await api.GET("/api/health");
+        if (!alive) return;
+        if (r.response.ok) setH(r.data as HealthOut);
+        else if (r.response.status >= 500) down(`HTTP ${r.response.status}`);
+      } catch {
+        if (alive) down("no response");
+      }
     };
     void tick();
     const t = setInterval(tick, 8000);
@@ -31,6 +37,13 @@ export function DegradedBanner() {
     };
   }, []);
   if (!h || h.marketplace_ok) return null;
+  if (h.api === "down")
+    return (
+      <div className="banner warn" role="alert" data-testid="degraded-banner">
+        <strong>GigBid server not responding</strong> ({h.detail}). It may be waking up or restarting; this page
+        checks again every few seconds. Saved jobs, drafts and approvals are kept in the database.
+      </div>
+    );
   return (
     <div className="banner warn" role="alert" data-testid="degraded-banner">
       <strong>Marketplace unavailable.</strong> GigBid can't reach the {h.mode === "upwork_live" ? "Upwork" : "GigSim"} marketplace right now
